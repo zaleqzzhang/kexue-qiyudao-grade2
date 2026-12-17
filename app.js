@@ -230,79 +230,15 @@
     return PARENT_LABS[dayOfYear() % PARENT_LABS.length];
   }
 
-  function islandArt(type) {
-    if (type === "house") {
-      return `
-        <svg viewBox="0 0 190 160" aria-hidden="true">
-          <circle cx="156" cy="30" r="17" fill="#ffe46a" stroke="#243746" stroke-width="3"/>
-          <path d="M154 6v8M176 15l-6 6M181 35h-9M169 53l-5-7" stroke="#243746" stroke-width="3" stroke-linecap="round"/>
-          <path d="M18 137c28-14 116-16 156-2 9 3 8 12-3 15H21c-13-2-14-9-3-13z" fill="#6aae76" stroke="#243746" stroke-width="3"/>
-          <path d="M51 73h86v66H51z" fill="#fff8e8" stroke="#243746" stroke-width="4" stroke-linejoin="round"/>
-          <path d="M39 75 94 29l55 46v17l-12-3-43-35-42 35-13 3z" fill="#e95f48" stroke="#243746" stroke-width="4" stroke-linejoin="round"/>
-          <path d="M121 39V20h15v33" fill="#ffd06b" stroke="#243746" stroke-width="4" stroke-linejoin="round"/>
-          <path d="M70 139v-35c0-15 28-15 28 0v35z" fill="#49b5b3" stroke="#243746" stroke-width="4"/>
-          <circle cx="91" cy="121" r="3" fill="#243746"/>
-          <rect x="111" y="88" width="18" height="19" rx="3" fill="#bfeaff" stroke="#243746" stroke-width="3"/>
-          <path d="M120 88v19M111 97.5h18" stroke="#243746" stroke-width="2"/>
-          <path d="M32 140V89" stroke="#243746" stroke-width="5" stroke-linecap="round"/>
-          <circle cx="31" cy="78" r="19" fill="#64c67d" stroke="#243746" stroke-width="4"/>
-          <circle cx="17" cy="94" r="13" fill="#7dd88e" stroke="#243746" stroke-width="4"/>
-          <path d="M151 140v-24" stroke="#243746" stroke-width="4" stroke-linecap="round"/>
-          <circle cx="151" cy="109" r="12" fill="#ffd75e" stroke="#243746" stroke-width="3"/>
-        </svg>`;
-    }
-    if (type === "earth") {
-      return `
-        <svg viewBox="0 0 190 160" aria-hidden="true">
-          <circle cx="96" cy="83" r="57" fill="#51b5e8" stroke="#243746" stroke-width="4"/>
-          <path d="M64 47c10-9 24-15 37-14 3 13-8 20-17 21-4 10-14 14-24 12-8-6-5-13 4-19z" fill="#7bd877" stroke="#243746" stroke-width="3" stroke-linejoin="round"/>
-          <path d="M109 76c13-8 28-1 31 9 7 13-9 25-22 22-7-2-10 10-22 13-12 2-20-11-12-22 7-9 14-17 25-22z" fill="#78d47b" stroke="#243746" stroke-width="3" stroke-linejoin="round"/>
-          <path d="M64 102c6-2 12 4 12 12 0 6-7 12-14 8-7-4-5-17 2-20z" fill="#78d47b" stroke="#243746" stroke-width="3"/>
-          <ellipse cx="64" cy="61" rx="12" ry="6" fill="#fff" opacity=".34" transform="rotate(-28 64 61)"/>
-          <path d="M125 25c8-8 22-8 30 0 9-6 22-1 22 8 0 7-8 10-15 8-7 5-19 4-23-2-8 2-18-5-14-14z" fill="#fff" stroke="#243746" stroke-width="3" stroke-linejoin="round"/>
-          <path d="M23 126c23-12 55-8 72 5 18-14 51-17 74-4 11 6 8 19-4 22H26c-12-4-13-17-3-23z" fill="#42c6a7" stroke="#243746" stroke-width="3"/>
-          <path d="M28 132c17-6 31-5 44 1M122 133c14-7 29-7 42-2" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".75"/>
-          <path d="M27 72c9-8 20-3 21 5-7 2-11 8-12 16-10-2-15-13-9-21z" fill="#67cf82" stroke="#243746" stroke-width="3"/>
-          <path d="M38 91v30" stroke="#243746" stroke-width="4" stroke-linecap="round"/>
-          <path d="M154 63l10-9 10 9-8 3v12h-5V66z" fill="#ffd35b" stroke="#243746" stroke-width="2.6" stroke-linejoin="round"/>
-        </svg>`;
-    }
-    if (type === "dino") {
-      return `
-        <svg viewBox="0 0 190 160" aria-hidden="true">
-          <path d="M16 138c22-15 38-22 56-16 25-12 69-10 102 14 8 5 6 13-4 15H22c-11-2-13-8-6-13z" fill="#72b975" stroke="#243746" stroke-width="3"/>
-          <path d="M23 129c12-29 17-56 14-84-8-4-10-12-4-18 7-5 16 0 16 9 17 7 26 27 16 44-8 14-5 28 8 45" fill="#61c27a" stroke="#243746" stroke-width="3" stroke-linejoin="round"/>
-          <path d="M49 42c21-6 37 1 53 9 20 10 38 11 60 3-2 22-18 41-43 43-26 3-53-4-72-21-13-11-10-28 2-34z" fill="#8ad975" stroke="#243746" stroke-width="4" stroke-linejoin="round"/>
-          <path d="M88 58c-8 15-7 31 1 46 10 1 19-3 26-10-4-17-14-29-27-36z" fill="#d6f7b3" stroke="#243746" stroke-width="3" stroke-linejoin="round"/>
-          <circle cx="60" cy="55" r="5" fill="#243746"/>
-          <circle cx="59" cy="53" r="1.6" fill="#fff"/>
-          <path d="M46 67c7 5 15 5 22 1" fill="none" stroke="#243746" stroke-width="3.5" stroke-linecap="round"/>
-          <circle cx="81" cy="70" r="5" fill="#ffd35d" stroke="#243746" stroke-width="2.4"/>
-          <circle cx="104" cy="78" r="4" fill="#ffd35d" stroke="#243746" stroke-width="2.4"/>
-          <path d="M79 115l-3 26M108 115l7 26M94 117l2 25" stroke="#243746" stroke-width="9" stroke-linecap="round"/>
-          <path d="M66 141h22M103 141h23M86 142h18" stroke="#243746" stroke-width="7" stroke-linecap="round"/>
-          <path d="M139 74c6 0 10 4 10 9s-5 8-10 6" fill="#8ad975" stroke="#243746" stroke-width="3"/>
-          <circle cx="153" cy="37" r="14" fill="#ffe05f" stroke="#243746" stroke-width="3"/>
-          <path d="M154 14v7M174 26l-6 5M176 47l-7-3" stroke="#243746" stroke-width="3" stroke-linecap="round"/>
-        </svg>`;
-    }
+  function islandArtImage(island) {
+    return `<img src="assets/island-${island.id}.webp" width="800" height="800" alt="" decoding="async" />`;
+  }
+
+  function onboardingIslandStrip() {
     return `
-      <svg viewBox="0 0 190 160" aria-hidden="true">
-        <path d="M23 137c29-14 110-15 146-1 10 4 8 14-4 16H27c-13-2-14-10-4-15z" fill="#8a7ad5" stroke="#243746" stroke-width="3"/>
-        <path d="M43 102V55c0-24 35-24 35 0v47" fill="none" stroke="#e9574e" stroke-width="28" stroke-linecap="round"/>
-        <path d="M43 102V55c0-24 35-24 35 0v47" fill="none" stroke="#243746" stroke-width="4" stroke-linecap="round"/>
-        <path d="M43 47v-5c0-24 35-24 35 0v5" fill="none" stroke="#5a91e8" stroke-width="25" stroke-linecap="butt"/>
-        <path d="M30 47h19M72 47h19" stroke="#243746" stroke-width="4" stroke-linecap="round"/>
-        <rect x="22" y="46" width="19" height="13" rx="3" fill="#f5f2ff" stroke="#243746" stroke-width="3"/>
-        <rect x="72" y="46" width="19" height="13" rx="3" fill="#f5f2ff" stroke="#243746" stroke-width="3"/>
-        <path d="M46 105c8 7 18 8 26 1" fill="none" stroke="#243746" stroke-width="8" stroke-linecap="round"/>
-        <path d="M102 83c12-9 26-6 34 4 8-7 23-2 24 9 1 9-7 13-14 12-6 6-20 7-28 1-11 4-24-3-23-13 0-5 3-10 7-13z" fill="#fff" stroke="#243746" stroke-width="3"/>
-        <path d="M112 89c4-2 9 0 11 5M130 91c4-2 10 0 12 5" fill="none" stroke="#243746" stroke-width="3" stroke-linecap="round"/>
-        <path d="M100 107l-6 6M109 112l-4 8M122 115v9M135 113l5 7" stroke="#243746" stroke-width="3" stroke-linecap="round"/>
-        <circle cx="131" cy="42" r="14" fill="#ffd15b" stroke="#243746" stroke-width="3"/>
-        <path d="M132 18v7M153 29l-6 6M154 50l-7-3M110 29l6 6M109 50l7-3" stroke="#243746" stroke-width="3" stroke-linecap="round"/>
-        <path d="M150 126h17M158.5 117.5v17" stroke="#243746" stroke-width="3" stroke-linecap="round"/>
-      </svg>`;
+      <div class="onboarding-island-strip" aria-hidden="true">
+        ${CURRICULUM.map((island) => `<img src="assets/island-${island.id}.webp" width="800" height="800" alt="" />`).join("")}
+      </div>`;
   }
 
   function renderStarRow(stars, label = "获得星星") {
@@ -372,7 +308,7 @@
             <span class="island-tagline">${esc(island.tagline)}</span>
             <span class="island-term">${esc(island.term)} · 共 ${island.lessons.length} 站</span>
           </span>
-          <span class="island-art">${islandArt(island.art)}</span>
+          <span class="island-art">${islandArtImage(island)}</span>
           <span class="island-foot">
             <span class="island-progress">
               <span class="island-progress-track" aria-hidden="true"><span style="width:${progress}%"></span></span>
@@ -438,6 +374,26 @@
             </svg>
           </section>
         </div>
+
+        <section class="family-feature" aria-labelledby="family-feature-title">
+          <div class="family-feature-art">
+            <img src="assets/family-lab.webp" width="1400" height="933" alt="家长和孩子一起用红蓝磁铁钓起带铁回形针的纸鱼，桌上还有纸板小房子和恐龙骨架模型" decoding="async" />
+            <span class="family-feature-sticker">👨‍👩‍👧 亲子共玩场景</span>
+          </div>
+          <div class="family-feature-copy">
+            <span class="hero-eyebrow">✦ 周末亲子实验室</span>
+            <h2 id="family-feature-title">把“为什么”，变成“一起试试”！</h2>
+            <p>从磁力钓鱼到纸板小房子，9 个低门槛实验都用家里常见材料。家长只需问对一句话，孩子就能在预测、动手和验证中学会科学思考。</p>
+            <div class="family-feature-points" aria-label="亲子共玩特色">
+              <span>🧪 9 个亲子实验</span>
+              <span>💬 每题引导提问</span>
+              <span>📊 学习报告与复习建议</span>
+            </div>
+            <button class="btn btn--primary btn--large" type="button" data-action="open-daily-lab" data-id="${dailyLab.id}">
+              <span aria-hidden="true">🧪</span><span>打开今日亲子实验：${esc(dailyLab.title)}</span><span class="btn-arrow" aria-hidden="true">→</span>
+            </button>
+          </div>
+        </section>
 
         <section class="home-strip" aria-label="游戏特色">
           <div class="home-strip-card">
@@ -512,7 +468,7 @@
               <span class="island-stat">${badgeEarned ? "🏅 徽章已获得" : "🎯 通关得徽章"}</span>
             </div>
           </div>
-          <div class="island-hero-art">${islandArt(island.art)}</div>
+          <div class="island-hero-art">${islandArtImage(island)}</div>
         </section>
 
         <div class="island-content">
@@ -1293,6 +1249,7 @@
             <div>
               <h2>嗨，小小科学家！</h2>
               <p>我是星芽。准备好去四座科学岛，把课本里的秘密玩明白了吗？</p>
+              ${onboardingIslandStrip()}
             </div>
           </div>
           <form class="onboarding-form" id="onboarding-form">
@@ -1398,6 +1355,14 @@
         </div>`;
     } else if (tab === "labs") {
       body = `
+        <div class="labs-hero">
+          <img src="assets/family-lab.webp" width="1400" height="933" alt="家长在旁引导，孩子用红蓝磁铁钓起带铁回形针的纸鱼" loading="lazy" decoding="async" />
+          <div class="labs-hero-copy">
+            <span class="takeaway-label">🧪 一起动手</span>
+            <h3>陪孩子做一次，胜过讲十遍</h3>
+            <p>先猜一猜，再动手验证；做完以后，请孩子当小老师，把发现讲给您听。</p>
+          </div>
+        </div>
         <div class="labs-intro">
           <h3>🧪 9 个低门槛亲子实验</h3>
           <p>每个实验都配套一关科学任务。先让孩子预测，再一起动手验证；过程中多问“你发现了什么”，少急着给结论。</p>
