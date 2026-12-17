@@ -2,6 +2,13 @@
 
 一款紧扣北京小学二年级科学新教材的亲子互动游戏。4 座探索岛、26 个任务关卡、78 个互动回合，让孩子在分类、配对、排序、测量、拼骨架、太阳影子实验和磁力钓鱼中，把课本知识真正“玩明白”。
 
+## 在线试玩
+
+- **GitHub Pages**：<https://zaleqzzhang.github.io/kexue-qiyudao-grade2/>
+- **GitHub 仓库**：<https://github.com/zaleqzzhang/kexue-qiyudao-grade2>
+
+![科学奇遇岛首页预览](预览图.png)
+
 ## 怎么打开
 
 - **最简单**：双击 `index.html`，用 Chrome、Edge 或 Safari 打开。
