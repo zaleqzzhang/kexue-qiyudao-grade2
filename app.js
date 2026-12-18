@@ -17,6 +17,9 @@
       LESSON_MAP.set(lesson.id, entry);
     });
   });
+  const TOTAL_LESSONS = ALL_LESSONS.length;
+  const TOTAL_STEPS = ALL_LESSONS.reduce((total, lesson) => total + lesson.tasks.length, 0);
+  const MAX_STARS = TOTAL_LESSONS * 3;
 
   const topbarEl = document.getElementById("topbar");
   const screenEl = document.getElementById("screen");
@@ -42,6 +45,7 @@
     feedback: null,
     labValue: 0,
     fishCaught: new Set(),
+    simValues: {},
     session: null,
     lastComplete: null,
     modal: null,
@@ -82,10 +86,10 @@
 
   const AMBIENT_FILES = {
     home: "audio/ambient/home.m4a",
-    build: "audio/ambient/build.m4a",
-    earth: "audio/ambient/earth.m4a",
-    dino: "audio/ambient/dino.m4a",
-    magnet: "audio/ambient/magnet.m4a",
+    plant: "audio/ambient/earth.m4a",
+    force: "audio/ambient/build.m4a",
+    sky: "audio/ambient/home.m4a",
+    animal: "audio/ambient/magnet.m4a",
   };
 
   const sfxPlayers = new Map();
@@ -255,7 +259,7 @@
     });
     if (completed.length >= 1) earned.push({ id: "first-step", name: "第一次发现", icon: "✨", type: "special" });
     if (threeStarCount >= 5) earned.push({ id: "three-star", name: "三星小达人", icon: "🌟", type: "special" });
-    if (completed.length >= 13) earned.push({ id: "half-way", name: "半程探险家", icon: "🧭", type: "special" });
+    if (completed.length >= Math.ceil(TOTAL_LESSONS / 2)) earned.push({ id: "half-way", name: "半程探险家", icon: "🧭", type: "special" });
     if (completed.length === ALL_LESSONS.length) {
       earned.push({ id: "graduate", name: "科学奇遇岛毕业生", icon: "🎓", type: "special" });
     }
@@ -299,8 +303,8 @@
         </span>
       </button>
       <div class="topbar-right">
-        <span class="stat-pill stat-pill--stars" aria-label="已获得 ${totalStars} 颗知识星"><span aria-hidden="true">🌟</span><strong>${totalStars}</strong><span>/78</span></span>
-        <span class="stat-pill stat-pill--cards" aria-label="已收集 ${cards} 张知识卡"><span aria-hidden="true">🎒</span><strong>${cards}</strong><span>/26</span></span>
+        <span class="stat-pill stat-pill--stars" aria-label="已获得 ${totalStars} 颗知识星"><span aria-hidden="true">🌟</span><strong>${totalStars}</strong><span>/${MAX_STARS}</span></span>
+        <span class="stat-pill stat-pill--cards" aria-label="已收集 ${cards} 张知识卡"><span aria-hidden="true">🎒</span><strong>${cards}</strong><span>/${TOTAL_LESSONS}</span></span>
         <button class="nav-btn" type="button" data-action="open-backpack" aria-label="打开科学背包">
           <span class="nav-icon" aria-hidden="true">🎒</span><span class="nav-label">科学背包</span>
         </button>
@@ -325,7 +329,7 @@
     const nextLabel = completed >= ALL_LESSONS.length ? "再玩一关" : "继续探险";
     const heroMessage =
       completed === 0
-        ? `嗨，<strong>${esc(state.profile.name)}</strong>！我是星芽。四座岛藏着 26 个科学秘密，选一座出发吧！`
+        ? `嗨，<strong>${esc(state.profile.name)}</strong>！我是星芽。四座岛藏着 ${TOTAL_LESSONS} 个科学秘密，选一座出发吧！`
         : `太棒了，<strong>${esc(state.profile.name)}</strong>！你已经点亮 <strong>${totalStars}</strong> 颗知识星，下一站等你解锁。`;
     const mapCards = CURRICULUM.map((island) => {
       const islandDone = getCompletedCount(island.lessons);
@@ -359,9 +363,9 @@
       <div class="home-view">
         <div class="home-grid">
           <section class="hero-panel" aria-labelledby="home-title">
-            <span class="hero-eyebrow">✦ 北京小学二年级科学 · 新教材同步</span>
+            <span class="hero-eyebrow">✦ 人教鄂教版（人教版）二年级科学 · 新教材同步</span>
             <h1 class="hero-title" id="home-title">把科学，<br>玩成一场<em>大冒险</em>！</h1>
-            <p class="hero-desc">4 座奇遇岛、26 个互动任务，把课本知识变成看得见、摸得着、玩得懂的科学发现。</p>
+            <p class="hero-desc">4 座奇遇岛、${TOTAL_LESSONS} 个主题关卡、${TOTAL_STEPS} 个学习环节，先听懂，再动手，最后挑战新情境。</p>
             <div class="mascot-stage">
               <img class="mascot-img" src="assets/mascot.svg" alt="科学向导星芽" />
               <p class="speech-bubble">${heroMessage}</p>
@@ -391,7 +395,7 @@
 
           <section class="map-board" aria-label="科学奇遇岛探索地图">
             <div class="map-topline">
-              <span class="map-label">探索地图 · 26 站</span>
+              <span class="map-label">探索地图 · ${TOTAL_LESSONS} 站</span>
               <span class="map-compass" aria-hidden="true">🧭</span>
             </div>
             <div class="map-decor map-cloud map-cloud--one"></div>
@@ -419,9 +423,9 @@
           <div class="family-feature-copy">
             <span class="hero-eyebrow">✦ 周末亲子实验室</span>
             <h2 id="family-feature-title">把“为什么”，变成“一起试试”！</h2>
-            <p>从磁力钓鱼到纸板小房子，9 个低门槛实验都用家里常见材料。家长只需问对一句话，孩子就能在预测、动手和验证中学会科学思考。</p>
+            <p>从植物公平实验到小船工程，${PARENT_LABS.length} 个低门槛实验都用家里常见材料。家长只需问对一句话，孩子就能在预测、动手和验证中学会科学思考。</p>
             <div class="family-feature-points" aria-label="亲子共玩特色">
-              <span>🧪 9 个亲子实验</span>
+              <span>🧪 ${PARENT_LABS.length} 个亲子实验</span>
               <span>💬 每题引导提问</span>
               <span>📊 学习报告与复习建议</span>
             </div>
@@ -434,7 +438,7 @@
         <section class="home-strip" aria-label="游戏特色">
           <div class="home-strip-card">
             <span class="home-strip-icon" aria-hidden="true">📚</span>
-            <div><strong>26 关，一课一关</strong><span>覆盖 2025—2026 新教材四个单元</span></div>
+            <div><strong>${TOTAL_LESSONS} 关，一课一关</strong><span>覆盖 2026 秋—2027 春人教鄂教版 8 个单元</span></div>
           </div>
           <div class="home-strip-card">
             <span class="home-strip-icon" aria-hidden="true">👂</span>
@@ -442,7 +446,7 @@
           </div>
           <div class="home-strip-card">
             <span class="home-strip-icon" aria-hidden="true">🧑‍🏫</span>
-            <div><strong>家长知道怎么教</strong><span>每关引导卡、9 个亲子实验、学习报告</span></div>
+            <div><strong>家长知道怎么教</strong><span>每关引导卡、${PARENT_LABS.length} 个亲子实验、学习报告</span></div>
           </div>
         </section>
       </div>`;
@@ -576,6 +580,7 @@
     ui.hintVisible = false;
     ui.feedback = null;
     ui.fishCaught = new Set();
+    ui.simValues = task.type === "sim" ? { ...(task.defaults || {}) } : {};
     if (task.type === "measure" || task.type === "slider") {
       ui.labValue = task.start ?? task.min ?? 0;
     } else if (task.type === "fish") {
@@ -941,23 +946,55 @@
       </div>`;
   }
 
+  const MOON_PHASES = [
+    { icon: "🌑", label: "新月", note: "几乎看不见" },
+    { icon: "🌒", label: "蛾眉月", note: "右边细细的一弯" },
+    { icon: "🌓", label: "上弦月", note: "右半边亮" },
+    { icon: "🌔", label: "盈凸月", note: "亮面越来越大" },
+    { icon: "🌕", label: "满月", note: "圆圆的，全部亮面" },
+    { icon: "🌖", label: "亏凸月", note: "右边开始变暗" },
+    { icon: "🌗", label: "下弦月", note: "左半边亮" },
+    { icon: "🌘", label: "残月", note: "只剩左边细细一弯" },
+  ];
+
+  function moonSceneState(value) {
+    const index = Math.max(0, Math.min(MOON_PHASES.length - 1, Math.round(value)));
+    return { index, ...MOON_PHASES[index] };
+  }
+
+  function renderMoonScene(task) {
+    const scene = moonSceneState(Number(ui.labValue));
+    return `
+      <div class="moon-scene" data-moon-scene>
+        <span class="scene-caption" data-scene-caption>月相：${esc(scene.label)}</span>
+        <span class="moon-star moon-star--one" aria-hidden="true">✦</span>
+        <span class="moon-star moon-star--two" aria-hidden="true">✧</span>
+        <span class="moon-star moon-star--three" aria-hidden="true">✦</span>
+        <div class="scene-moon" data-scene-moon aria-hidden="true">${scene.icon}</div>
+        <div class="moon-phase-note" data-moon-note>${esc(scene.note)}</div>
+      </div>`;
+  }
+
   function renderSliderStage(task) {
     const value = Number(ui.labValue);
     const isSun = task.scene === "sun";
-    const scene = isSun ? sunSceneState(value) : magnetSceneState(value);
+    const isMoon = task.scene === "moon";
+    const scene = isSun ? sunSceneState(value) : isMoon ? moonSceneState(value) : magnetSceneState(value);
     const readout = isSun ? task.labels[scene.index] : scene.label;
     const scaleLabels = isSun
       ? task.labels
-      : ["很远", "", "有点远", "", "很近", "非常近"];
+      : isMoon
+        ? ["新月", "上弦月", "满月", "下弦月"]
+        : ["很远", "", "有点远", "", "很近", "非常近"];
     return `
       <div class="slider-stage">
-        ${isSun ? renderSunScene(task) : renderMagnetScene(task)}
+        ${isSun ? renderSunScene(task) : isMoon ? renderMoonScene(task) : renderMagnetScene(task)}
         <div class="lab-control">
           <div class="lab-control-top">
-            <span>${isSun ? "拖动太阳，观察影子变化" : "向右拖动，让磁铁靠近小车"}</span>
+            <span>${isSun ? "拖动太阳，观察影子变化" : isMoon ? "拖动月亮，连续观察月相变化" : "向右拖动，让磁铁靠近小车"}</span>
             <span class="lab-readout" data-readout>${esc(readout)}</span>
           </div>
-          <input class="lab-range" data-input="lab" type="range" min="${task.min}" max="${task.max}" step="1" value="${value}" aria-label="${isSun ? "太阳在一天中的位置" : "磁铁与小车的距离"}" />
+          <input class="lab-range" data-input="lab" type="range" min="${task.min}" max="${task.max}" step="1" value="${value}" aria-label="${isSun ? "太阳在一天中的位置" : isMoon ? "月相变化" : "磁铁与小车的距离"}" />
           <div class="lab-scale">${scaleLabels.map((label) => `<span>${esc(label)}</span>`).join("")}</div>
         </div>
       </div>`;
@@ -1004,7 +1041,217 @@
       </div>`;
   }
 
+  function renderConceptVisual(visual) {
+    if (!visual) return "";
+    if (visual.kind === "diagram") {
+      return `
+        <div class="concept-board concept-board--diagram">
+          <div class="concept-center">
+            <span aria-hidden="true">${visual.center.icon}</span>
+            <strong>${esc(visual.center.label)}</strong>
+          </div>
+          <div class="concept-items">
+            ${visual.items
+              .map(
+                (item) => `
+                  <div class="concept-item">
+                    <span aria-hidden="true">${item.icon}</span>
+                    <strong>${esc(item.label)}</strong>
+                  </div>`,
+              )
+              .join("")}
+          </div>
+        </div>`;
+    }
+    if (visual.kind === "compare") {
+      return `
+        <div class="concept-board concept-board--compare">
+          <div class="concept-compare-grid">
+            ${[visual.left, visual.right]
+              .map(
+                (side) => `
+                  <div class="concept-side">
+                    <div class="concept-side-title"><span aria-hidden="true">${side.icon}</span>${esc(side.title)}</div>
+                    <ul>${side.items.map((item) => `<li>${esc(item)}</li>`).join("")}</ul>
+                  </div>`,
+              )
+              .join("")}
+          </div>
+          ${
+            visual.shared?.length
+              ? `<div class="concept-shared"><strong>共同点</strong>${visual.shared.map((item) => `<span>${esc(item)}</span>`).join("")}</div>`
+              : ""
+          }
+        </div>`;
+    }
+    if (visual.kind === "flow") {
+      return `
+        <div class="concept-board concept-board--flow">
+          ${visual.steps
+            .map(
+              (step, index) => `
+                <div class="concept-flow-step">
+                  <span class="concept-flow-number">${index + 1}</span>
+                  <span class="concept-flow-icon" aria-hidden="true">${step.icon}</span>
+                  <div><strong>${esc(step.label)}</strong>${step.note ? `<small>${esc(step.note)}</small>` : ""}</div>
+                </div>
+                ${index < visual.steps.length - 1 ? `<span class="concept-flow-arrow" aria-hidden="true">→</span>` : ""}`,
+            )
+            .join("")}
+        </div>`;
+    }
+    if (visual.kind === "table") {
+      return `
+        <div class="concept-board concept-board--table">
+          <div class="concept-table-head"><span>${esc(visual.columns[0])}</span><span>${esc(visual.columns[1])}</span></div>
+          ${visual.rows
+            .map(
+              (row) => `
+                <div class="concept-table-row">
+                  <strong><span aria-hidden="true">${row.icon}</span>${esc(row.label)}</strong>
+                  <span>${esc(row.note)}</span>
+                </div>`,
+            )
+            .join("")}
+        </div>`;
+    }
+    return "";
+  }
+
+  function renderConceptStage(task) {
+    return `
+      <div class="concept-stage">
+        ${renderConceptVisual(task.visual)}
+        <div class="concept-copy">
+          <p class="concept-lead">${esc(task.prompt)}</p>
+          <ul class="fact-list">
+            ${task.facts.map((fact) => `<li><span>${esc(fact)}</span></li>`).join("")}
+          </ul>
+          <div class="concept-think">
+            <strong>🤔 想一想</strong>
+            <span>${esc(task.think)}</span>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  function plantSimState(values) {
+    if (values.water === "tooMuch") {
+      return { tone: "bad", icon: "🥀", label: "土壤积水，根呼吸不畅，叶片开始发黄。" };
+    }
+    if (values.water === "tooLittle") {
+      return { tone: "bad", icon: "🥀", label: "缺水了，叶片打蔫，茎也弯了下来。" };
+    }
+    if (values.light === "dark") {
+      return { tone: "bad", icon: "🪴", label: "光照不足，叶片颜色变淡，长得又细又弱。" };
+    }
+    if (values.air === "stuffy") {
+      return { tone: "bad", icon: "🪴", label: "环境不通风，植物长势变弱，还容易生病。" };
+    }
+    return { tone: "good", icon: "🌻", label: "水适量、光照足、通风好，植物枝叶舒展，长势良好！" };
+  }
+
+  function plantSimSVG(values, state) {
+    const leafColor = state.tone === "good" ? "#58c27d" : state.tone === "bad" ? "#b8a55d" : "#8cbf72";
+    const droop = state.tone === "bad" ? "rotate(7 160 155)" : "rotate(0 160 155)";
+    const flower = state.tone === "good" ? `<circle cx="160" cy="64" r="17" fill="#ffd24c" stroke="#243746" stroke-width="3"/><circle cx="160" cy="64" r="7" fill="#ff9a68" stroke="#243746" stroke-width="2.5"/>` : "";
+    const extra =
+      values.water === "tooMuch"
+        ? `<path d="M82 190c18-8 35-8 52 0s34 8 50 0" fill="none" stroke="#4c91e8" stroke-width="8" stroke-linecap="round" opacity=".7"/>`
+        : values.water === "tooLittle"
+          ? `<path d="M100 196l12-7 12 7M182 196l12-7 12 7" fill="none" stroke="#b7794d" stroke-width="3" stroke-linecap="round"/>`
+          : `<circle cx="244" cy="76" r="18" fill="#ffe16b" stroke="#243746" stroke-width="3"/><path d="M244 42v8M272 50l-6 6M280 78h-9" stroke="#243746" stroke-width="3" stroke-linecap="round"/>`;
+    return `
+      <svg class="sim-svg sim-svg--plant" viewBox="0 0 320 220" role="img" aria-label="植物照料模拟">
+        <rect width="320" height="220" rx="22" fill="#eef8ff"/>
+        <path d="M0 175c50-17 98-17 152 0s118 16 168 0v45H0Z" fill="#d7efc0"/>
+        ${extra}
+        <g transform="${droop}">
+          <path d="M160 158V86" stroke="#4c9b62" stroke-width="9" stroke-linecap="round"/>
+          <path d="M160 120c-33-3-48-20-50-41 29 0 47 14 50 41z" fill="${leafColor}" stroke="#243746" stroke-width="3" stroke-linejoin="round"/>
+          <path d="M160 104c30-4 46-19 50-40-27 0-46 13-50 40z" fill="${leafColor}" stroke="#243746" stroke-width="3" stroke-linejoin="round"/>
+          <path d="M160 138c-25-1-39-13-43-31 23 1 38 11 43 31z" fill="${leafColor}" stroke="#243746" stroke-width="3" stroke-linejoin="round"/>
+          ${flower}
+        </g>
+        <path d="M105 155h110l-14 55h-82z" fill="#f29a66" stroke="#243746" stroke-width="3.5" stroke-linejoin="round"/>
+        <rect x="98" y="148" width="124" height="17" rx="8" fill="#ffc777" stroke="#243746" stroke-width="3.5"/>
+        <text x="160" y="194" text-anchor="middle" font-size="14" font-weight="800" fill="#243746">${esc(values.water === "just" ? "适量浇水" : values.water === "tooMuch" ? "浇水过多" : "浇水过少")}</text>
+      </svg>`;
+  }
+
+  function boatSimState(values) {
+    if (values.waterproof === "no") return { tone: "bad", icon: "💧", label: "船舱进水了！先给船体做防水处理。", tilt: 3, sink: 15 };
+    if (values.load === "side") return { tone: "bad", icon: "⚖️", label: "重物全放一边，船身歪斜，容易翻船。", tilt: 15, sink: 2 };
+    if (values.hull === "narrow") return { tone: "bad", icon: "🛶", label: "船底太窄，船身左右摇晃，不够平稳。", tilt: 5, sink: 1 };
+    if (values.mast === "high") return { tone: "mid", icon: "⛵", label: "船能浮起来，但桅杆太高，遇到风容易摇晃。", tilt: 9, sink: 0 };
+    return { tone: "good", icon: "⛵", label: "宽船底、低桅杆、做好防水、重物放正：船身平稳，船舱不进水！", tilt: 0, sink: 0 };
+  }
+
+  function boatSimSVG(values, state) {
+    const wide = values.hull === "wide";
+    const mastHeight = values.mast === "high" ? 88 : 50;
+    const hullPath = wide
+      ? "M84 143Q210 180 336 143L310 180Q210 204 110 180Z"
+      : "M142 143Q210 166 278 143L260 180Q210 194 160 180Z";
+    const cargo = values.load === "center" ? [196, 210, 224] : [278, 290, 302];
+    const leak = values.waterproof === "no" ? `<path d="M178 132v32M210 126v38M240 132v32" stroke="#4c91e8" stroke-width="5" stroke-linecap="round" stroke-dasharray="5 7"/>` : "";
+    return `
+      <svg class="sim-svg sim-svg--boat" viewBox="0 0 420 230" role="img" aria-label="小船下水测试模拟">
+        <defs>
+          <linearGradient id="boatWater" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9fe6ee"/><stop offset="1" stop-color="#42b6d1"/></linearGradient>
+        </defs>
+        <rect width="420" height="230" rx="22" fill="#e8f7ff"/>
+        <rect y="145" width="420" height="85" fill="url(#boatWater)"/>
+        <path d="M0 154c50-16 86 12 140 0s92-14 142 0 98 10 138-3" fill="none" stroke="#fff" stroke-width="4" opacity=".55"/>
+        <g transform="translate(0 ${state.sink}) rotate(${state.tilt} 210 160)">
+          <path d="${hullPath}" fill="#ff936e" stroke="#243746" stroke-width="4" stroke-linejoin="round"/>
+          <path d="M118 157Q210 184 302 157" fill="none" stroke="#fff4d5" stroke-width="5" opacity=".8"/>
+          <path d="M210 145V${145 - mastHeight}" stroke="#243746" stroke-width="5" stroke-linecap="round"/>
+          <path d="M214 ${145 - mastHeight + 8}l58 34h-58z" fill="#fff8e8" stroke="#243746" stroke-width="3.5" stroke-linejoin="round"/>
+          <path d="M206 ${145 - mastHeight + 14}l-43 28h43z" fill="#ffd24c" stroke="#243746" stroke-width="3.5" stroke-linejoin="round"/>
+          ${cargo.map((x, index) => `<circle cx="${x}" cy="${136 - (index === 1 ? 6 : 0)}" r="10" fill="#7c69e7" stroke="#243746" stroke-width="2.5"/>`).join("")}
+          ${leak}
+        </g>
+        <text x="210" y="214" text-anchor="middle" font-size="14" font-weight="800" fill="#243746">${esc(values.waterproof === "no" ? "船舱正在进水…" : values.load === "side" ? "船身明显倾斜" : state.tone === "good" ? "平稳漂浮，可以继续测试载重" : "还要继续改进")}</text>
+      </svg>`;
+  }
+
+  function renderSimStage(task) {
+    const values = ui.simValues || {};
+    const state = task.scene === "boat" ? boatSimState(values) : plantSimState(values);
+    const svg = task.scene === "boat" ? boatSimSVG(values, state) : plantSimSVG(values, state);
+    return `
+      <div class="sim-stage">
+        <div class="sim-preview sim-preview--${task.scene} sim-preview--${state.tone}">
+          ${svg}
+          <div class="sim-status"><span aria-hidden="true">${state.icon}</span><span>${esc(state.label)}</span></div>
+        </div>
+        <div class="sim-controls">
+          ${task.controls
+            .map(
+              (control) => `
+                <div class="sim-control-row">
+                  <span class="sim-control-label"><span aria-hidden="true">${control.icon}</span>${esc(control.label)}</span>
+                  <div class="sim-options" role="group" aria-label="${esc(control.label)}">
+                    ${control.choices
+                      .map(
+                        (choice) => `
+                          <button class="sim-option ${values[control.key] === choice.value ? "is-selected" : ""}" type="button" data-action="sim-option" data-key="${esc(control.key)}" data-value="${esc(choice.value)}" aria-pressed="${values[control.key] === choice.value}">
+                            <span aria-hidden="true">${choice.icon}</span>${esc(choice.label)}
+                          </button>`,
+                      )
+                      .join("")}
+                  </div>
+                </div>`,
+            )
+            .join("")}
+        </div>
+      </div>`;
+  }
+
   function renderTaskStage(task, lesson) {
+    if (task.type === "concept") return renderConceptStage(task);
+    if (task.type === "sim") return renderSimStage(task);
     if (task.type === "pick" || task.type === "pickMany") return renderPickStage(task);
     if (task.type === "sort") return renderSortStage(task);
     if (task.type === "match") return renderMatchStage(task, lesson);
@@ -1017,7 +1264,7 @@
   }
 
   function needsConfirmButton(task) {
-    return ["pick", "pickMany", "sort", "measure", "slider"].includes(task.type);
+    return ["pick", "pickMany", "sort", "measure", "slider", "sim"].includes(task.type);
   }
 
   function confirmLabel(task) {
@@ -1035,6 +1282,10 @@
     }
     const task = currentTask();
     const island = lesson.island;
+    const isConcept = task.type === "concept";
+    const isLastTask = ui.taskIndex === lesson.tasks.length - 1;
+    const phaseLabel = isConcept ? "知识讲解" : isLastTask ? "迁移挑战" : "互动探索";
+    const headPrompt = isConcept ? "先听星芽讲一讲，再观察图示、读一读要点，最后想一想。" : task.prompt;
     const progressDots = lesson.tasks
       .map(
         (_, index) =>
@@ -1045,26 +1296,38 @@
       state.profile.coPlay && lesson.parent
         ? `<div class="parent-coach"><strong>👨‍👩‍👧 亲子共玩引导</strong><span>${esc(lesson.parent.ask)}</span></div>`
         : "";
-    const successPanel = ui.taskSolved
+    const successPanel = ui.taskSolved && !isConcept
       ? `
         <div class="success-panel" role="status">
           <div class="success-copy">
             <span class="success-icon" aria-hidden="true">✓</span>
             <div>
-              <strong>${ui.taskIndex === lesson.tasks.length - 1 ? "全部发现到手！" : "发现成功，给自己点个赞！"}</strong>
+              <strong>${isLastTask ? "全部发现到手！" : "发现成功，给自己点个赞！"}</strong>
               <p>${esc(task.explain)}</p>
             </div>
           </div>
-          <button class="btn btn--success btn--large" type="button" data-action="next-task">${ui.taskIndex === lesson.tasks.length - 1 ? "完成探险" : "带着发现继续"} <span class="btn-arrow" aria-hidden="true">→</span></button>
+          <button class="btn btn--success btn--large" type="button" data-action="next-task">${isLastTask ? "完成探险" : "带着发现继续"} <span class="btn-arrow" aria-hidden="true">→</span></button>
         </div>`
       : "";
-    const taskFoot = ui.taskSolved
-      ? ""
-      : `
+    const conceptFoot = `
+      <div class="task-foot task-foot--concept">
+        <div class="task-foot-left">
+          <button class="btn btn--soft" type="button" data-action="speak-task"><span aria-hidden="true">↻</span> 再听一遍讲解</button>
+          <span class="task-foot-note">讲解环节不计错，先听懂再动手</span>
+        </div>
+        <div class="task-foot-right">
+          <button class="btn btn--primary btn--large" type="button" data-action="next-task">我明白了，继续 <span class="btn-arrow" aria-hidden="true">→</span></button>
+        </div>
+      </div>`;
+    const taskFoot = isConcept
+      ? conceptFoot
+      : ui.taskSolved
+        ? ""
+        : `
         <div class="task-foot">
           <div class="task-foot-left">
             <button class="btn btn--soft" type="button" data-action="show-hint"><span aria-hidden="true">💡</span> 给我一点提示</button>
-            <span class="task-foot-note">${task.type === "match" || task.type === "puzzle" ? "全部配对成功会出现发现卡" : task.type === "sequence" ? "每点对一步，顺序就会亮起来" : task.type === "fish" ? "对准发光的小鱼再点“吸一吸”" : "答错不扣分，可以放心尝试"}</span>
+            <span class="task-foot-note">${task.type === "match" || task.type === "puzzle" ? "全部配对成功会出现发现卡" : task.type === "sequence" ? "每点对一步，顺序就会亮起来" : task.type === "sim" ? "先调整条件，再点按钮观察结果" : "答错不扣分，可以放心尝试"}</span>
           </div>
           <div class="task-foot-right">
             ${
@@ -1087,8 +1350,8 @@
             </div>
           </div>
           <div class="mission-tools">
-            <div class="progress-dots" aria-label="本关进度 ${ui.taskIndex + 1}/3">${progressDots}</div>
-            <button class="tool-btn" type="button" data-action="show-hint"><span aria-hidden="true">💡</span> 提示</button>
+            <div class="progress-dots" aria-label="本关进度 ${ui.taskIndex + 1}/${lesson.tasks.length}">${progressDots}</div>
+            ${isConcept ? "" : `<button class="tool-btn" type="button" data-action="show-hint"><span aria-hidden="true">💡</span> 提示</button>`}
             <button class="tool-btn" type="button" data-action="open-parent-guide"><span aria-hidden="true">👨‍👩‍👧</span> 亲子辅导</button>
           </div>
         </div>
@@ -1097,11 +1360,11 @@
           <div class="task-head">
             <img class="task-mascot" src="assets/mascot.svg" alt="星芽" />
             <div class="task-head-copy">
-              <div class="task-eyebrow"><span>互动任务 ${ui.taskIndex + 1} / ${lesson.tasks.length}</span> ${esc(task.title)}</div>
+              <div class="task-eyebrow"><span>${phaseLabel} ${ui.taskIndex + 1} / ${lesson.tasks.length}</span> ${esc(task.title)}</div>
               <h1 class="task-title" id="task-title">${esc(task.title)}</h1>
-              <p class="task-prompt">${esc(task.prompt)}</p>
+              <p class="task-prompt">${esc(headPrompt)}</p>
             </div>
-            <button class="speaker-btn" type="button" data-action="speak-task" aria-label="朗读题目"><span aria-hidden="true">🔊</span> 读题</button>
+            <button class="speaker-btn" type="button" data-action="speak-task" aria-label="${isConcept ? "听知识讲解" : "朗读题目"}"><span aria-hidden="true">🔊</span> ${isConcept ? "听讲解" : "读题"}</button>
           </div>
           ${parentCoach}
           ${renderFeedback()}
@@ -1394,8 +1657,8 @@
       }).join("");
       body = `
         <div class="report-overview">
-          <div class="report-stat"><span>已完成关卡</span><strong>${completed}/26</strong></div>
-          <div class="report-stat"><span>知识星总数</span><strong>${totalStars}/78</strong></div>
+          <div class="report-stat"><span>已完成关卡</span><strong>${completed}/${TOTAL_LESSONS}</strong></div>
+          <div class="report-stat"><span>知识星总数</span><strong>${totalStars}/${MAX_STARS}</strong></div>
           <div class="report-stat"><span>三星熟练关卡</span><strong>${threeStars}</strong></div>
           <div class="report-stat"><span>连续探索</span><strong>${state.streak.count} 天</strong></div>
         </div>
@@ -1430,7 +1693,7 @@
           </div>
         </div>
         <div class="labs-intro">
-          <h3>🧪 9 个低门槛亲子实验</h3>
+          <h3>🧪 ${PARENT_LABS.length} 个低门槛亲子实验</h3>
           <p>每个实验都配套一关科学任务。先让孩子预测，再一起动手验证；过程中多问“你发现了什么”，少急着给结论。</p>
         </div>
         <div class="lab-grid">
@@ -1514,7 +1777,7 @@
               <button class="btn btn--primary" type="button" data-action="open-certificate"><span aria-hidden="true">🏆</span> 查看 / 打印探险证书</button>
               <button class="btn btn--danger" type="button" data-action="reset-progress"><span aria-hidden="true">↺</span> 清空闯关进度</button>
             </div>
-            <p class="curriculum-note"><strong>课程范围：</strong>依据公开目录与教学设计，对齐教科版 2024 修订版二年级科学上册（2025 秋）与下册（2026 春）：上册“造房子”“地球家园”，下册“探秘恐龙”“玩磁铁”，共 26 课。游戏题目、文案、图示均为原创；如学校发放教材版本不同，请以实际课本为准。本产品为非官方亲子学习游戏。</p>
+            <p class="curriculum-note"><strong>课程范围：</strong>对齐人教鄂教版（通常简称人教版）小学科学二年级上册（2026 秋，第一单元“植物的生长”、第二单元“水和空气”、第三单元“常见的力”、第四单元“制作小船”）与下册（2026 春，第一单元“了解天气”、第二单元“太阳月亮四季”、第三单元“观察小动物”、第四单元“从自然世界到人工世界”），共 8 个单元、24 课。游戏题目、文案、图示均为原创；北京市各区、校科学教材选用可能不同，请以学校实际发放课本为准。本产品为非官方亲子学习游戏。</p>
           </section>
         </div>`;
     }
@@ -1551,7 +1814,7 @@
           <div class="modal-head">
             <div class="modal-title-wrap">
               <h2 id="backpack-title">🎒 我的科学背包</h2>
-              <p>每完成一关，就能收集一张知识卡。已收集 ${unlockedCount}/26 张。</p>
+              <p>每完成一关，就能收集一张知识卡。已收集 ${unlockedCount}/${TOTAL_LESSONS} 张。</p>
             </div>
             <button class="modal-close" type="button" data-action="modal-close" aria-label="关闭科学背包">×</button>
           </div>
@@ -1642,13 +1905,13 @@
               <p class="certificate-text">
                 ${
                   allComplete
-                    ? "恭喜你完成“造房子、地球家园、探秘恐龙、玩磁铁”全部 26 个科学任务，点亮了整座奇遇岛！你是一位会观察、敢提问、能动手的小小科学家。"
+                    ? `恭喜你完成“植物的生长、水和空气、常见的力、制作小船、了解天气、太阳月亮四季、观察小动物、从自然世界到人工世界”全部 ${TOTAL_LESSONS} 个科学任务，点亮了整座奇遇岛！你是一位会观察、敢提问、能动手的小小科学家。`
                     : `你已经在四座科学岛上完成了 ${completed} 个任务。每一次认真观察、大胆猜测和动手验证，都让你离小小科学家更近一步。`
                 }
               </p>
               <div class="certificate-stats">
-                <div class="certificate-stat"><strong>${completed}/26</strong>已完成关卡</div>
-                <div class="certificate-stat"><strong>${totalStars}/78</strong>知识星</div>
+                <div class="certificate-stat"><strong>${completed}/${TOTAL_LESSONS}</strong>已完成关卡</div>
+                <div class="certificate-stat"><strong>${totalStars}/${MAX_STARS}</strong>知识星</div>
                 <div class="certificate-stat"><strong>${state.streak.count} 天</strong>连续探索</div>
               </div>
               <div class="certificate-badges">
@@ -1956,7 +2219,13 @@
   }
 
   function taskVoiceFallback(kind, task, lesson, taskIndex) {
-    if (kind === "prompt") return taskIndex === 0 ? `${lesson.hook} ${task.prompt}` : task.prompt;
+    if (kind === "prompt") {
+      const base =
+        task.type === "concept"
+          ? `${task.prompt} ${task.facts.join(" ")} 想一想：${task.think}`
+          : task.prompt;
+      return taskIndex === 0 ? `${lesson.hook} ${base}` : base;
+    }
     if (kind === "hint") return `小提示来啦。${task.hint}`;
     return `发现成功！${task.explain}`;
   }
@@ -2174,16 +2443,26 @@
     }
     if (task.type === "slider") {
       const value = Number(ui.labValue);
-      if (task.scene === "sun") {
+      if (task.scene === "sun" || task.scene === "moon") {
         if (value === task.target) completeTask();
         else {
-          registerWrong(`现在影子还不是最短的。${task.hint}`);
+          registerWrong(`${task.scene === "moon" ? "现在还不是目标月相。" : "现在影子还不是最短的。"}${task.hint}`);
           render();
         }
       } else if (value >= task.target) {
         completeTask();
       } else {
         registerWrong("小车还没有动。把磁铁再靠近小车一点，再试一试。");
+        render();
+      }
+      return;
+    }
+    if (task.type === "sim") {
+      const values = ui.simValues || {};
+      const solved = Object.entries(task.answer).every(([key, value]) => values[key] === value);
+      if (solved) completeTask();
+      else {
+        registerWrong(task.hint);
         render();
       }
     }
@@ -2234,6 +2513,18 @@
       }
       if (caption) caption.textContent = task.labels[scene.index];
       if (readout) readout.textContent = task.labels[scene.index];
+      return;
+    }
+    if (task.type === "slider" && task.scene === "moon") {
+      const scene = moonSceneState(value);
+      const moon = screenEl.querySelector("[data-scene-moon]");
+      const caption = screenEl.querySelector("[data-scene-caption]");
+      const note = screenEl.querySelector("[data-moon-note]");
+      const readout = screenEl.querySelector("[data-readout]");
+      if (moon) moon.textContent = scene.icon;
+      if (caption) caption.textContent = `月相：${scene.label}`;
+      if (note) note.textContent = scene.note;
+      if (readout) readout.textContent = scene.label;
       return;
     }
     if (task.type === "slider" && task.scene === "magnet") {
@@ -2420,6 +2711,7 @@
       if (ui.taskSolved || ui.transitioning) return;
       const task = currentTask();
       if (!task) return;
+      if (task.type === "concept") return;
       if (!ui.hintVisible) {
         ui.hintVisible = true;
         ui.session.hints += 1;
@@ -2432,6 +2724,19 @@
     }
     if (action === "speak-task") {
       playTaskVoice("prompt", { force: true });
+      return;
+    }
+    if (action === "sim-option") {
+      if (ui.taskSolved || ui.transitioning) return;
+      const task = currentTask();
+      if (!task || task.type !== "sim") return;
+      ui.simValues = {
+        ...(ui.simValues || {}),
+        [actionEl.dataset.key]: actionEl.dataset.value,
+      };
+      ui.feedback = null;
+      playSound("click");
+      render();
       return;
     }
     if (action === "pick-option") {
@@ -2490,7 +2795,9 @@
       return;
     }
     if (action === "next-task") {
-      if (!ui.taskSolved) return;
+      const activeTask = currentTask();
+      if (!activeTask) return;
+      if (!ui.taskSolved && activeTask.type !== "concept") return;
       const lesson = currentLesson();
       if (!lesson) return;
       if (ui.taskIndex >= lesson.tasks.length - 1) {
