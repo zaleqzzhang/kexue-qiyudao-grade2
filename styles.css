@@ -3685,6 +3685,22 @@ input[type="range"].lab-range {
   accent-color: var(--teal-deep);
 }
 
+.sound-mix-grid {
+  display: grid;
+  gap: 3px;
+  margin-top: 7px;
+  padding: 10px 11px;
+  border: 1.5px solid rgba(36, 55, 70, 0.13);
+  border-radius: 15px;
+  background: #faf7f0;
+}
+
+.sound-mix-grid .check-row {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
 .onboarding-submit {
   width: 100%;
 }

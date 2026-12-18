@@ -56,6 +56,39 @@
 
   let state = loadState();
   let audioContext = null;
+  let audioActivated = false;
+  let currentVoiceAudio = null;
+  let voicePlaybackToken = 0;
+  let voicePlaying = false;
+  let ambientAudio = null;
+  let ambientScene = null;
+  let ambientRampTimer = null;
+
+  const SFX_FILES = {
+    click: "audio/sfx/click.mp3",
+    select: "audio/sfx/select.mp3",
+    correct: "audio/sfx/correct.mp3",
+    wrong: "audio/sfx/wrong.mp3",
+    complete: "audio/sfx/complete.mp3",
+  };
+
+  const SFX_VOLUMES = {
+    click: 0.42,
+    select: 0.55,
+    correct: 0.66,
+    wrong: 0.52,
+    complete: 0.78,
+  };
+
+  const AMBIENT_FILES = {
+    home: "audio/ambient/home.m4a",
+    build: "audio/ambient/build.m4a",
+    earth: "audio/ambient/earth.m4a",
+    dino: "audio/ambient/dino.m4a",
+    magnet: "audio/ambient/magnet.m4a",
+  };
+
+  const sfxPlayers = new Map();
 
   function defaultState() {
     return {
@@ -68,6 +101,9 @@
       },
       settings: {
         sound: true,
+        voice: true,
+        sfx: true,
+        ambient: true,
       },
       progress: {},
       streak: {
@@ -565,7 +601,7 @@
     resetTaskState(lesson.tasks[0]);
     render();
     window.scrollTo({ top: 0, behavior: "auto" });
-    speak(lesson.tasks[0].prompt);
+    playTaskVoice("prompt");
   }
 
   function renderFeedback() {
@@ -1078,6 +1114,9 @@
 
   function registerWrong(message) {
     const task = currentTask();
+    const firstMistake = !ui.session.wrongByTask[ui.taskIndex];
+    const lessonId = ui.lessonId;
+    const taskIndex = ui.taskIndex;
     ui.session.totalMistakes += 1;
     ui.session.wrongByTask[ui.taskIndex] = (ui.session.wrongByTask[ui.taskIndex] || 0) + 1;
     ui.feedback = {
@@ -1085,9 +1124,25 @@
       text: message || task.hint,
     };
     playSound("wrong");
+    if (firstMistake) {
+      window.setTimeout(() => {
+        if (
+          ui.view === "mission" &&
+          ui.lessonId === lessonId &&
+          ui.taskIndex === taskIndex &&
+          ui.session &&
+          ui.session.wrongByTask[taskIndex] === 1 &&
+          !ui.taskSolved
+        ) {
+          playUiVoice("encourage");
+        }
+      }, 180);
+    }
   }
 
   function completeTask() {
+    const lessonId = ui.lessonId;
+    const taskIndex = ui.taskIndex;
     ui.taskSolved = true;
     ui.transitioning = false;
     ui.feedback = null;
@@ -1095,6 +1150,11 @@
     playSound("correct");
     launchConfetti(36);
     render();
+    window.setTimeout(() => {
+      if (ui.view === "mission" && ui.lessonId === lessonId && ui.taskIndex === taskIndex && ui.taskSolved) {
+        playTaskVoice("explain");
+      }
+    }, 1000);
   }
 
   function finishTaskAfterDelay(delay = 480) {
@@ -1126,6 +1186,7 @@
   function finishMission() {
     const lesson = currentLesson();
     if (!lesson) return;
+    stopVoice();
     const session = ui.session;
     let stars = 3;
     if (session.totalMistakes > 0 || session.hints > 0) stars = 2;
@@ -1158,6 +1219,11 @@
     window.scrollTo({ top: 0, behavior: "auto" });
     playSound("complete");
     launchConfetti(100);
+    window.setTimeout(() => {
+      if (ui.view === "complete" && ui.lastComplete?.lessonId === lesson.id) {
+        playUiVoice("complete");
+      }
+    }, 1700);
   }
 
   function renderComplete() {
@@ -1284,7 +1350,7 @@
 
             <label class="check-row">
               <input type="checkbox" data-change="onboarding-sound" ${ui.onboardingSound ? "checked" : ""} />
-              <span>开启题目朗读和轻提示音（推荐）</span>
+              <span>开启真人感讲解、场景音效与轻提示音（推荐）</span>
             </label>
 
             <button class="btn btn--primary btn--large onboarding-submit" type="submit" data-action="onboarding-start">
@@ -1423,8 +1489,22 @@
             </div>
             <label class="check-row" style="margin-top:8px">
               <input type="checkbox" data-change="settings-sound" ${state.settings.sound ? "checked" : ""} />
-              <span>开启自动读题与提示音</span>
+              <span>声音总开关</span>
             </label>
+            <div class="sound-mix-grid" aria-label="分层声音设置">
+              <label class="check-row">
+                <input type="checkbox" data-change="settings-voice" ${state.settings.voice ? "checked" : ""} />
+                <span>🗣️ 语音讲解：题干、提示、反馈</span>
+              </label>
+              <label class="check-row">
+                <input type="checkbox" data-change="settings-sfx" ${state.settings.sfx ? "checked" : ""} />
+                <span>✨ 互动音效：点击、答对、通关</span>
+              </label>
+              <label class="check-row">
+                <input type="checkbox" data-change="settings-ambient" ${state.settings.ambient ? "checked" : ""} />
+                <span>🎵 场景环境音：四岛主题背景</span>
+              </label>
+            </div>
           </section>
 
           <section class="settings-section settings-section--full">
@@ -1606,6 +1686,7 @@
     while (confettiRootEl.firstChild) confettiRootEl.removeChild(confettiRootEl.firstChild);
     ui.modal = modal;
     renderModal();
+    syncAmbient();
   }
 
   function closeModal(shouldRender = true) {
@@ -1613,6 +1694,7 @@
     modalRootEl.innerHTML = "";
     document.body.style.overflow = "";
     if (shouldRender) renderTopbar();
+    syncAmbient();
   }
 
   function render() {
@@ -1623,10 +1705,15 @@
     else if (ui.view === "complete") renderComplete();
     else renderHome();
     renderModal();
+    syncAmbient();
+  }
+
+  function clampVolume(value) {
+    return Math.max(0, Math.min(1, value));
   }
 
   function ensureAudio() {
-    if (!state.settings.sound) return null;
+    if (!state.settings.sound || !state.settings.sfx) return null;
     try {
       if (!audioContext) {
         const AudioCtor = window.AudioContext || window.webkitAudioContext;
@@ -1657,8 +1744,8 @@
     oscillator.stop(start + duration + 0.03);
   }
 
-  function playSound(kind) {
-    if (!state.settings.sound) return;
+  function fallbackTone(kind) {
+    if (!state.settings.sound || !state.settings.sfx) return;
     if (kind === "click") playTone(520, 0, 0.07, "sine", 0.035);
     else if (kind === "select") playTone(660, 0, 0.11, "sine", 0.045);
     else if (kind === "correct") {
@@ -1675,19 +1762,270 @@
     }
   }
 
-  function speak(text, force = false) {
-    if (!force && !state.settings.sound) return;
+  function preloadSfx() {
+    Object.entries(SFX_FILES).forEach(([kind, file]) => {
+      if (sfxPlayers.has(kind)) return;
+      try {
+        const player = new Audio(file);
+        player.preload = "auto";
+        player.playsInline = true;
+        player.addEventListener("error", () => {
+          player.dataset.failed = "1";
+        });
+        sfxPlayers.set(kind, player);
+      } catch {
+        return;
+      }
+    });
+  }
+
+  function playSound(kind) {
+    if (!state.settings.sound || !state.settings.sfx) return;
+    const file = SFX_FILES[kind];
+    if (!file) {
+      fallbackTone(kind);
+      return;
+    }
+    preloadSfx();
+    const player = sfxPlayers.get(kind);
+    if (!player || player.dataset.failed === "1") {
+      fallbackTone(kind);
+      return;
+    }
+    try {
+      player.pause();
+      player.currentTime = 0;
+      player.volume = SFX_VOLUMES[kind] ?? 0.58;
+      const playback = player.play();
+      if (playback && typeof playback.catch === "function") {
+        playback.catch(() => fallbackTone(kind));
+      }
+    } catch {
+      fallbackTone(kind);
+    }
+  }
+
+  function getPreferredSpeechVoice() {
+    if (!("speechSynthesis" in window)) return null;
+    const voices = window.speechSynthesis.getVoices?.() || [];
+    const chinese = voices.filter((voice) => /^zh[-_]CN/i.test(voice.lang));
+    const preferred = ["Xiaoxiao", "Xiaoyi", "Yunxi", "Tingting", "Meijia", "Google 普通话"];
+    return (
+      preferred
+        .map((name) => chinese.find((voice) => voice.name.toLowerCase().includes(name.toLowerCase())))
+        .find(Boolean) ||
+      chinese[0] ||
+      null
+    );
+  }
+
+  function fallbackSpeak(text, force = false) {
+    if (!force && (!state.settings.sound || !state.settings.voice)) return;
     if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") return;
     try {
       window.speechSynthesis.cancel();
       const utterance = new SpeechSynthesisUtterance(text);
+      const voice = getPreferredSpeechVoice();
+      if (voice) utterance.voice = voice;
       utterance.lang = "zh-CN";
-      utterance.rate = 0.92;
-      utterance.pitch = 1.06;
+      utterance.rate = 0.96;
+      utterance.pitch = 1.03;
       window.speechSynthesis.speak(utterance);
     } catch {
       return;
     }
+  }
+
+  function stopVoice() {
+    voicePlaybackToken += 1;
+    if (currentVoiceAudio) {
+      try {
+        currentVoiceAudio.pause();
+        currentVoiceAudio.currentTime = 0;
+      } catch {
+        currentVoiceAudio = null;
+      }
+      currentVoiceAudio = null;
+    }
+    if ("speechSynthesis" in window) {
+      try {
+        window.speechSynthesis.cancel();
+      } catch {
+        voicePlaying = false;
+      }
+    }
+    if (voicePlaying) {
+      voicePlaying = false;
+      rampAmbient();
+    }
+  }
+
+  function ambientTargetVolume() {
+    if (!ambientAudio || !state.settings.sound || !state.settings.ambient) return 0;
+    let target = 0.78;
+    if (voicePlaying) target *= 0.34;
+    if (ui.modal) target *= 0.58;
+    return clampVolume(target);
+  }
+
+  function rampAmbient() {
+    if (ambientRampTimer) {
+      window.clearInterval(ambientRampTimer);
+      ambientRampTimer = null;
+    }
+    if (!ambientAudio) return;
+    const target = ambientTargetVolume();
+    ambientRampTimer = window.setInterval(() => {
+      if (!ambientAudio) {
+        window.clearInterval(ambientRampTimer);
+        ambientRampTimer = null;
+        return;
+      }
+      const difference = target - ambientAudio.volume;
+      if (Math.abs(difference) < 0.008) {
+        ambientAudio.volume = target;
+        window.clearInterval(ambientRampTimer);
+        ambientRampTimer = null;
+      } else {
+        ambientAudio.volume = clampVolume(ambientAudio.volume + difference * 0.18);
+      }
+    }, 40);
+  }
+
+  function ambientSceneForView() {
+    if (!state.settings.sound || !state.settings.ambient) return null;
+    if (ui.modal?.type === "onboarding") return null;
+    if (ui.view === "island" || ui.view === "mission" || ui.view === "complete") {
+      return ISLAND_MAP.has(ui.islandId) ? ui.islandId : "home";
+    }
+    return "home";
+  }
+
+  function syncAmbient() {
+    if (!audioActivated) return;
+    const nextScene = ambientSceneForView();
+    if (nextScene === ambientScene) {
+      rampAmbient();
+      return;
+    }
+    if (ambientAudio) {
+      const previous = ambientAudio;
+      ambientAudio = null;
+      let level = previous.volume;
+      const fadeTimer = window.setInterval(() => {
+        level *= 0.78;
+        previous.volume = clampVolume(level);
+        if (level < 0.01) {
+          window.clearInterval(fadeTimer);
+          previous.pause();
+        }
+      }, 45);
+    }
+    ambientScene = nextScene;
+    if (!nextScene) return;
+    const file = AMBIENT_FILES[nextScene];
+    if (!file) return;
+    try {
+      const audio = new Audio(file);
+      audio.loop = true;
+      audio.preload = "auto";
+      audio.playsInline = true;
+      audio.volume = 0;
+      ambientAudio = audio;
+      rampAmbient();
+      const playback = audio.play();
+      if (playback && typeof playback.catch === "function") {
+        playback.catch(() => {
+          if (ambientAudio === audio) {
+            ambientAudio = null;
+            ambientScene = null;
+          }
+        });
+      }
+    } catch {
+      ambientAudio = null;
+      ambientScene = null;
+    }
+  }
+
+  function activateAudio() {
+    if (audioActivated) return;
+    audioActivated = true;
+    preloadSfx();
+    syncAmbient();
+  }
+
+  function taskVoiceFallback(kind, task, lesson, taskIndex) {
+    if (kind === "prompt") return taskIndex === 0 ? `${lesson.hook} ${task.prompt}` : task.prompt;
+    if (kind === "hint") return `小提示来啦。${task.hint}`;
+    return `发现成功！${task.explain}`;
+  }
+
+  function playVoiceFile(url, fallbackText, options = {}) {
+    const force = options.force === true;
+    if (!force && (!state.settings.sound || !state.settings.voice)) return false;
+    stopVoice();
+    const token = ++voicePlaybackToken;
+    let audio;
+    try {
+      audio = new Audio(url);
+    } catch {
+      fallbackSpeak(fallbackText, force);
+      return false;
+    }
+    audio.preload = "auto";
+    audio.playsInline = true;
+    audio.volume = clampVolume(0.96 * (options.volume ?? 1));
+    currentVoiceAudio = audio;
+    voicePlaying = true;
+    rampAmbient();
+    let settled = false;
+    const finish = () => {
+      if (token !== voicePlaybackToken || settled) return;
+      settled = true;
+      if (currentVoiceAudio === audio) currentVoiceAudio = null;
+      voicePlaying = false;
+      rampAmbient();
+    };
+    const handleFailure = () => {
+      if (token !== voicePlaybackToken || settled) return;
+      settled = true;
+      if (currentVoiceAudio === audio) currentVoiceAudio = null;
+      voicePlaying = false;
+      rampAmbient();
+      fallbackSpeak(fallbackText, force);
+    };
+    audio.addEventListener("ended", finish, { once: true });
+    audio.addEventListener("error", handleFailure, { once: true });
+    try {
+      const playback = audio.play();
+      if (playback && typeof playback.catch === "function") playback.catch(handleFailure);
+    } catch {
+      handleFailure();
+      return false;
+    }
+    return true;
+  }
+
+  function playTaskVoice(kind, options = {}) {
+    const lesson = currentLesson();
+    const task = currentTask();
+    if (!lesson || !task) return false;
+    const url = `audio/voice/${lesson.id}-${ui.taskIndex + 1}-${kind}.mp3`;
+    return playVoiceFile(url, taskVoiceFallback(kind, task, lesson, ui.taskIndex), options);
+  }
+
+  function playUiVoice(id, options = {}) {
+    const fallbackTexts = {
+      welcome: "小小科学家，你好！我是星芽。欢迎来到科学奇遇岛。准备好一起观察、动手、发现科学的秘密了吗？我们出发吧！",
+      complete: "太棒了，探险完成！你不仅找到了答案，还把新的科学发现装进了科学背包。给自己点个赞吧！",
+      encourage: "没关系，再试一次。看看题目里的线索，你一定可以。",
+    };
+    return playVoiceFile(`audio/voice/${id}.mp3`, fallbackTexts[id] || "", options);
+  }
+
+  function speak(text, force = false) {
+    fallbackSpeak(text, force);
   }
 
   function launchConfetti(count = 70) {
@@ -1952,6 +2290,7 @@
   function resetAllProgress() {
     const confirmed = window.confirm("确定要清空全部闯关进度、知识星和连续探索记录吗？孩子名字和设置会保留。");
     if (!confirmed) return;
+    stopVoice();
     state.progress = {};
     state.streak = { count: 0, lastDate: null };
     state.lastLesson = null;
@@ -1966,6 +2305,7 @@
   }
 
   function handleClick(event) {
+    activateAudio();
     const actionEl = event.target.closest("[data-action]");
     if (!actionEl) return;
     const action = actionEl.dataset.action;
@@ -1992,6 +2332,7 @@
     }
 
     if (action === "home") {
+      stopVoice();
       ui.view = "home";
       ui.session = null;
       ui.lastComplete = null;
@@ -2002,6 +2343,7 @@
       return;
     }
     if (action === "open-island") {
+      stopVoice();
       ui.view = "island";
       ui.islandId = id;
       ui.session = null;
@@ -2049,14 +2391,17 @@
     }
     if (action === "toggle-sound") {
       state.settings.sound = !state.settings.sound;
+      if (!state.settings.sound) stopVoice();
       saveState();
       renderTopbar();
       if (ui.modal?.type === "parent") renderModal();
+      syncAmbient();
       if (state.settings.sound) playSound("click");
-      showToast(state.settings.sound ? "声音已打开" : "声音已关闭，仍可点“读题”听题", state.settings.sound ? "🔊" : "🔇");
+      showToast(state.settings.sound ? "声音已打开" : "已静音，仍可点“读题”听题", state.settings.sound ? "🔊" : "🔇");
       return;
     }
     if (action === "back-island") {
+      stopVoice();
       const lesson = currentLesson() || LESSON_MAP.get(ui.lastComplete?.lessonId);
       ui.islandId = lesson?.islandId || ui.islandId || CURRICULUM[0].id;
       ui.view = "island";
@@ -2082,11 +2427,11 @@
         playSound("click");
         render();
       }
+      playTaskVoice("hint");
       return;
     }
     if (action === "speak-task") {
-      const task = currentTask();
-      if (task) speak(task.prompt, true);
+      playTaskVoice("prompt", { force: true });
       return;
     }
     if (action === "pick-option") {
@@ -2155,7 +2500,7 @@
         resetTaskState(lesson.tasks[ui.taskIndex]);
         render();
         window.scrollTo({ top: 0, behavior: "smooth" });
-        speak(lesson.tasks[ui.taskIndex].prompt);
+        playTaskVoice("prompt");
       }
       return;
     }
@@ -2252,12 +2597,13 @@
       ui.view = "home";
       render();
       playSound("correct");
-      window.setTimeout(() => speak(`你好，${state.profile.name}！欢迎来到科学奇遇岛。`), 180);
+      window.setTimeout(() => playUiVoice("welcome"), 900);
       showToast(`欢迎你，${state.profile.name}！`, chosenAvatar.icon);
     }
   }
 
   function handleInput(event) {
+    activateAudio();
     const input = event.target;
     if (input.dataset.input === "onboarding-name") {
       ui.onboardingName = input.value;
@@ -2271,6 +2617,7 @@
   }
 
   function handleChange(event) {
+    activateAudio();
     const input = event.target;
     if (input.dataset.change === "onboarding-sound") {
       ui.onboardingSound = input.checked;
@@ -2286,9 +2633,31 @@
     }
     if (input.dataset.change === "settings-sound") {
       state.settings.sound = input.checked;
+      if (!state.settings.sound) stopVoice();
       saveState();
       renderTopbar();
+      syncAmbient();
       if (state.settings.sound) playSound("click");
+      return;
+    }
+    if (input.dataset.change === "settings-voice") {
+      state.settings.voice = input.checked;
+      if (!state.settings.voice) stopVoice();
+      saveState();
+      if (state.settings.voice && state.settings.sound) playSound("click");
+      return;
+    }
+    if (input.dataset.change === "settings-sfx") {
+      state.settings.sfx = input.checked;
+      saveState();
+      if (state.settings.sfx && state.settings.sound) playSound("click");
+      return;
+    }
+    if (input.dataset.change === "settings-ambient") {
+      state.settings.ambient = input.checked;
+      saveState();
+      syncAmbient();
+      if (state.settings.ambient && state.settings.sound) playSound("click");
     }
   }
 
@@ -2328,6 +2697,15 @@
   window.__scienceIsland = {
     getState: () => state,
     getUI: () => ui,
+    getAudioState: () => ({
+      activated: audioActivated,
+      voicePlaying,
+      voiceUrl: currentVoiceAudio?.src || null,
+      voicePaused: currentVoiceAudio?.paused ?? null,
+      ambientScene,
+      ambientPaused: ambientAudio?.paused ?? null,
+      ambientVolume: ambientAudio?.volume ?? 0,
+    }),
     startLesson,
     openIsland: (islandId) => {
       ui.view = "island";
