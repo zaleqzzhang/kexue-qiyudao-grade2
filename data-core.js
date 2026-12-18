@@ -6,13 +6,14 @@
     flow: (steps) => ({ kind: "flow", steps }),
     table: (columns, rows) => ({ kind: "table", columns, rows }),
   };
-  const concept = (title, prompt, facts, think, visual) => ({
+  const concept = (title, prompt, facts, think, visual, extra = {}) => ({
     type: "concept",
     title,
     prompt,
     facts,
     think,
     visual,
+    ...extra,
   });
   const P = (id, icon, label, caption, correct = false) => ({
     id,

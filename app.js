@@ -86,10 +86,10 @@
 
   const AMBIENT_FILES = {
     home: "audio/ambient/home.m4a",
-    plant: "audio/ambient/earth.m4a",
-    force: "audio/ambient/build.m4a",
-    sky: "audio/ambient/home.m4a",
-    animal: "audio/ambient/magnet.m4a",
+    plant: "audio/ambient/plant.m4a",
+    force: "audio/ambient/force.m4a",
+    sky: "audio/ambient/sky.m4a",
+    animal: "audio/ambient/animal.m4a",
   };
 
   const sfxPlayers = new Map();
@@ -417,7 +417,7 @@
 
         <section class="family-feature" aria-labelledby="family-feature-title">
           <div class="family-feature-art">
-            <img src="assets/family-lab.webp" width="1400" height="933" alt="家长和孩子一起用红蓝磁铁钓起带铁回形针的纸鱼，桌上还有纸板小房子和恐龙骨架模型" decoding="async" />
+            <img src="assets/family-lab.webp" width="1400" height="933" alt="家长在旁引导，孩子把重物放进宽底小船并放在水盆里测试，桌上还有植物幼苗、直尺和设计草图" decoding="async" />
             <span class="family-feature-sticker">👨‍👩‍👧 亲子共玩场景</span>
           </div>
           <div class="family-feature-copy">
@@ -1119,8 +1119,16 @@
   }
 
   function renderConceptStage(task) {
+    const scene = task.image
+      ? `
+        <figure class="concept-scene ${task.imageFit === "contain" ? "is-contain" : ""}">
+          <img src="${esc(task.image)}" alt="${esc(task.imageAlt || "")}" loading="lazy" decoding="async" />
+          <figcaption>${esc(task.imageCaption || task.title)}</figcaption>
+        </figure>`
+      : "";
     return `
       <div class="concept-stage">
+        ${scene}
         ${renderConceptVisual(task.visual)}
         <div class="concept-copy">
           <p class="concept-lead">${esc(task.prompt)}</p>
@@ -1685,7 +1693,7 @@
     } else if (tab === "labs") {
       body = `
         <div class="labs-hero">
-          <img src="assets/family-lab.webp" width="1400" height="933" alt="家长在旁引导，孩子用红蓝磁铁钓起带铁回形针的纸鱼" loading="lazy" decoding="async" />
+          <img src="assets/family-lab.webp" width="1400" height="933" alt="家长在旁引导，孩子测试自制小船的载重量，桌面摆有植物幼苗、直尺和设计草图" loading="lazy" decoding="async" />
           <div class="labs-hero-copy">
             <span class="takeaway-label">🧪 一起动手</span>
             <h3>陪孩子做一次，胜过讲十遍</h3>
@@ -2099,6 +2107,13 @@
     }
   }
 
+  function setSpeakerPlaying(playing) {
+    const button = screenEl.querySelector(".speaker-btn");
+    if (!button) return;
+    button.classList.toggle("is-speaking", playing);
+    button.setAttribute("aria-pressed", playing ? "true" : "false");
+  }
+
   function stopVoice() {
     voicePlaybackToken += 1;
     if (currentVoiceAudio) {
@@ -2121,6 +2136,7 @@
       voicePlaying = false;
       rampAmbient();
     }
+    setSpeakerPlaying(false);
   }
 
   function ambientTargetVolume() {
@@ -2247,6 +2263,7 @@
     audio.volume = clampVolume(0.96 * (options.volume ?? 1));
     currentVoiceAudio = audio;
     voicePlaying = true;
+    setSpeakerPlaying(true);
     rampAmbient();
     let settled = false;
     const finish = () => {
@@ -2254,6 +2271,7 @@
       settled = true;
       if (currentVoiceAudio === audio) currentVoiceAudio = null;
       voicePlaying = false;
+      setSpeakerPlaying(false);
       rampAmbient();
     };
     const handleFailure = () => {
@@ -2261,6 +2279,7 @@
       settled = true;
       if (currentVoiceAudio === audio) currentVoiceAudio = null;
       voicePlaying = false;
+      setSpeakerPlaying(false);
       rampAmbient();
       fallbackSpeak(fallbackText, force);
     };
@@ -3010,6 +3029,7 @@
       voiceUrl: currentVoiceAudio?.src || null,
       voicePaused: currentVoiceAudio?.paused ?? null,
       ambientScene,
+      ambientUrl: ambientAudio?.src || null,
       ambientPaused: ambientAudio?.paused ?? null,
       ambientVolume: ambientAudio?.volume ?? 0,
     }),
